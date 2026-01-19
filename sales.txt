@@ -1,0 +1,1764 @@
+Controller
+
+namespace SalesmanTraining.Controllers
+{
+    public class HomeController : Controller
+    {
+        int sno;
+        public ActionResult Index()
+        {
+            var salesman = fetchsalesman();
+            var vehicle = fetchvehicle();
+            ViewBag.SalesmanCode = new SelectList(salesman.AsDataView(), "SalesmanCode", "SalesmanName");
+            ViewBag.VehicleCode = new SelectList(vehicle.AsDataView(), "VehicleCode", "VehicleName");
+
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Index(SalesmanModel obj)
+            
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            sno = obj.VehicleCode;
+            int Price = getprice();
+            int acc = obj.Accessories;
+            int accesschgs;
+            if(acc == 'Y')
+            {
+                accesschgs = Price * 5 / 100;
+            }
+            else
+            {
+                accesschgs = 0;
+            }
+
+            decimal Amount = Price + accesschgs;
+            decimal FestivalDiscount;
+            
+
+            int date1 = Convert.ToInt32( obj.BillDate.Month);
+
+            
+            if(date1 == 11)
+            {
+                FestivalDiscount = Amount * 7 / 100;
+            }
+
+            else
+            {
+                FestivalDiscount = 0;
+            }
+
+            decimal GST = Amount * 28 / 100;
+            decimal getcomm1 = getcomm();
+            decimal Commission = Amount * getcomm1 / 100;
+
+                string query = "insert into Bill_Details values (@BillDate, @VehicleCode, @SalesmanCode, @CustomerName, @Accessories, @Amount, @FestivalDiscount, @GST, @Commission)";
+            SqlCommand cmd = new SqlCommand(query, con);
+            cmd.Parameters.Add("@BillDate", SqlDbType.DateTime).Value = obj.BillDate;
+            cmd.Parameters.Add("@VehicleCode", SqlDbType.Int).Value = obj.VehicleCode;
+            cmd.Parameters.Add("@SalesmanCode", SqlDbType.Int).Value = obj.SalesmanCode;
+            cmd.Parameters.Add("@CustomerName", SqlDbType.VarChar).Value = obj.CustomerName;
+            cmd.Parameters.Add("@Accessories", SqlDbType.Char).Value = obj.Accessories;
+            cmd.Parameters.Add("@Amount", SqlDbType.Decimal).Value = Amount;
+            cmd.Parameters.Add("@FestivalDiscount", SqlDbType.Decimal).Value = FestivalDiscount;
+            cmd.Parameters.Add("@GST", SqlDbType.Decimal).Value = GST;
+            cmd.Parameters.Add("@Commission", SqlDbType.Decimal).Value = Commission;
+            con.Open();
+            cmd.ExecuteNonQuery();
+            con.Close();
+            ViewBag.Message = "Record Saved";
+            ViewBag.Amount = Amount;
+            ViewBag.FestivalDiscount = FestivalDiscount;
+            ViewBag.GST = GST;
+            ViewBag.Commission = Commission;
+
+            var salesman = fetchsalesman();
+            var vehicle = fetchvehicle();
+            ViewBag.SalesmanCode = new SelectList(salesman.AsDataView(), "SalesmanCode", "SalesmanName");
+            ViewBag.VehicleCode = new SelectList(vehicle.AsDataView(), "VehicleCode", "VehicleName");
+            return View();
+        }
+
+        public DataTable fetchsalesman()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select * from Salesman_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+
+        }
+
+        public DataTable fetchvehicle()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select * from Vehicle_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+
+        }
+
+        public int getprice()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = ("select Price from Vehicle_Master where VehicleCode = '" + sno + "' ");
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            int price1 = Convert.ToInt32(cmd.ExecuteScalar());
+            return price1;
+            
+
+        }
+
+        public decimal getcomm()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = ("select Commission from Vehicle_Master where VehicleCode = '" + sno + "' ");
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            int comm1 = Convert.ToInt32(cmd.ExecuteScalar());
+            return comm1;
+        }
+        public ActionResult About()
+        {
+            ViewBag.Message = "Your application description page.";
+
+            return View();
+        }
+
+        public ActionResult Contact()
+        {
+            ViewBag.Message = "Your contact page.";
+
+            return View();
+        }
+    }
+}
+Index View
+@model SalesmanTraining.Models.SalesmanModel
+
+
+@using (Html.BeginForm()) 
+{
+    @Html.AntiForgeryToken()
+
+    @ViewBag.Message
+    
+<div class="form-horizontal">
+    <h4>SalesmanModel</h4>
+    <hr />
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+    <div class="form-group">
+        @Html.LabelFor(model => model.BillDate, htmlAttributes: new { @class = "control-label col-md-2" })
+        <div class="col-md-10">
+            @Html.EditorFor(model => model.BillDate, new { htmlAttributes = new { @class = "form-control", Type = "Date" } })
+            @Html.ValidationMessageFor(model => model.BillDate, "", new { @class = "text-danger" })
+        </div>
+    </div>
+
+    <div class="form-group">
+        @Html.LabelFor(model => model.VehicleCode, htmlAttributes: new { @class = "control-label col-md-2" })
+        <div class="col-md-10">
+            @Html.DropDownListFor(model => model.VehicleCode, (SelectList)ViewBag.VehicleCode, "--- Select Vehicle Name---", new { @class = "form-control" })
+            @Html.ValidationMessageFor(model => model.VehicleCode, "", new { @class = "text-danger" })
+        </div>
+    </div>
+
+    <div class="form-group">
+        @Html.LabelFor(model => model.SalesmanCode, htmlAttributes: new { @class = "control-label col-md-2" })
+        <div class="col-md-10">
+            @Html.DropDownListFor(model => model.SalesmanCode, (SelectList)ViewBag.SalesmanCode, "---Select Salesman Name---", new { @class = "form-control" })
+            @Html.ValidationMessageFor(model => model.SalesmanCode, "", new { @class = "text-danger" })
+        </div>
+    </div>
+
+    <div class="form-group">
+        @Html.LabelFor(model => model.CustomerName, htmlAttributes: new { @class = "control-label col-md-2" })
+        <div class="col-md-10">
+            @Html.EditorFor(model => model.CustomerName, new { htmlAttributes = new { @class = "form-control" } })
+            @Html.ValidationMessageFor(model => model.CustomerName, "", new { @class = "text-danger" })
+        </div>
+    </div>
+
+    <div class="form-group">
+        @Html.LabelFor(model => model.Accessories, htmlAttributes: new { @class = "control-label col-md-2" })
+        <div class="col-md-10">
+            @Html.DropDownListFor(model => model.Accessories, new SelectList(new[] { "Y", "N" }), "--- Select Accessories---", new { @class = "form-control" })
+
+            @Html.ValidationMessageFor(model => model.Accessories, "", new { @class = "text-danger" })
+        </div>
+    </div>
+
+    <p>The Amount  is : @ViewBag.Amount</p>
+    <p>The Festival Discount is  :@ViewBag.FestivalDiscount</p>
+    <p>The GST is : @ViewBag.GST</p>
+    <p>The Commission is :@ViewBag.Commission</p>
+
+
+
+
+    <div class="form-group">
+        <div class="col-md-offset-2 col-md-10">
+            <input type="submit" value="Save" class="btn btn-success" />
+        </div>
+    </div>
+</div>
+}
+
+<div>
+    @Html.ActionLink("Back to List", "Index")
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}
+
+
+Report  1 Model
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web;
+
+namespace SalesmanTraining.Models
+{
+    public class Report1Model
+    {
+        public DateTime Date1 { get; set; }
+        public DateTime Date2 { get; set; }
+    }
+}
+
+
+Report 1 Controller
+
+        public ActionResult Report1()
+        {
+            
+
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Report1(Report1Model obj)
+        {
+            DateTime date1 = obj.Date1;
+            DateTime date2 = obj.Date2;
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select row_number() over (order  by sales.SalesmanName) as [Sr. No.], sales.SalesmanName as [Salesman Name], vehi.VehicleName as [Vehicle Name], count(bill.VehicleCode) as [No. of Vehicles], sum(bill.Amount) as [Total Amount], sum(bill.Commission) as [Commission]
+from Bill_Details bill inner join Salesman_Master sales on sales.SalesmanCode = bill.SalesmanCode 
+inner join Vehicle_Master vehi on vehi.VehicleCode = bill.SalesmanCode where bill.BillDate between @date1 and  @date2 group by sales.SalesmanName, vehi.VehicleName";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            adb.SelectCommand.Parameters.Add("@date1", SqlDbType.DateTime).Value = date1;
+            adb.SelectCommand.Parameters.Add("@date2", SqlDbType.DateTime).Value = date2;
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+             return View();
+        }
+
+Report View
+
+
+    <div class="form-horizontal">
+        <h4>Report1Model</h4>
+        <hr />
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        <div class="form-group">
+            @Html.LabelFor(model => model.Date1, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.EditorFor(model => model.Date1, new { htmlAttributes = new { @class = "form-control", Type="Date" } })
+                @Html.ValidationMessageFor(model => model.Date1, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            @Html.LabelFor(model => model.Date2, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.EditorFor(model => model.Date2, new { htmlAttributes = new { @class = "form-control", type="Date" } })
+                @Html.ValidationMessageFor(model => model.Date2, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            <div class="col-md-offset-2 col-md-10">
+                <input type="submit" value="Create" class="btn btn-default" />
+            </div>
+        </div>
+    </div>
+}
+
+@{ 
+    var dt = ViewBag.ResultTable as System.Data.DataTable;
+}
+
+<table>
+    <tr>
+        <th>Sr. No.</th>
+        <th>Salesman</th>
+        <th>Vehicle Name</th>
+        <th>No. of Vehicles</th>
+        <th>Total Amount</th>
+        <th>Commission</th>
+      
+    </tr>
+
+
+    @if(dt!=null)
+    {
+
+        foreach (System.Data.DataRow row in dt.Rows)
+                {
+            <tr>
+                <td>@row["Sr. No."]</td>
+                <td>@row["Salesman Name"]</td>
+                <td>@row["Vehicle Name"]</td>
+                <td>@row["No. of Vehicles"]</td>
+                <td>@row["Total Amount"]</td>
+                <td>@row["Commission"]</td>
+
+
+            </tr>
+
+
+                }
+
+
+
+    }
+
+Policy paper
+
+
+Controller
+
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Web;
+using System.Web.Mvc;
+using WebApplication1.Models;
+
+namespace WebApplication1.Controllers
+{
+    public class HomeController : Controller
+    {
+        int sno;
+        public ActionResult Index()
+        {
+            var Scheme = fetchscheme();
+            var Agent = fetchagent();
+            ViewBag.Scheme_No = new SelectList(Scheme.AsDataView(), "Scheme_No", "Scheme_Name");
+            ViewBag.Agent_No = new SelectList(Agent.AsDataView(), "Agent_No", "Agent_Name");
+            return View();
+
+           
+        }
+
+        [HttpPost]
+        public ActionResult Index(PolicyModel obj)
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            sno = obj.Scheme_No;
+            decimal comm = fetchcommission();
+            int PolicyAmount = obj.PolicyAmount;
+            Decimal Commission = PolicyAmount * comm / 100;
+
+
+            string query = "insert into Policy_Details values (@Date, @Scheme_No, @Agent_No, @CustomerName, @PolicyAmount, @Commission)";
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.Add("@Date", SqlDbType.DateTime).Value = obj.Date;
+            cmd.Parameters.Add("@Scheme_No", SqlDbType.Int).Value = obj.Scheme_No;
+            cmd.Parameters.Add("@Agent_No", SqlDbType.Int).Value = obj.Agent_No;
+            cmd.Parameters.Add("@CustomerName", SqlDbType.VarChar).Value = obj.CustomerName;
+            cmd.Parameters.Add("@PolicyAmount", SqlDbType.Int).Value = obj.PolicyAmount;
+            cmd.Parameters.Add("@Commission", SqlDbType.Decimal).Value = Commission;
+            con.Open();
+            cmd.ExecuteNonQuery();
+            con.Close();
+
+            ViewBag.Message = "Record Successfully Saved";
+            var Scheme = fetchscheme();
+            var Agent = fetchagent();
+            ViewBag.Scheme_No = new SelectList(Scheme.AsDataView(), "Scheme_No", "Scheme_Name");
+            ViewBag.Agent_No = new SelectList(Agent.AsDataView(), "Agent_No", "Agent_No");
+            ViewBag.Commission = Commission;
+
+
+            return View();
+        }
+        public DataTable fetchscheme()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "select * from Scheme_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+        }
+
+        public DataTable fetchagent()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "select * from Agent_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+        }
+
+        public decimal fetchcommission()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = ("Select Commission from Scheme_Master where Scheme_No ='" + sno + "' ");
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            decimal commi = Convert.ToDecimal(cmd.ExecuteScalar());
+            return commi;
+           
+        }
+
+        public ActionResult Report1()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select Row_Number() over (order by b.Agent_Name) as [Sr. No], b.Agent_Name as [Agent Name], c.Scheme_Name as 
+[Scheme Name], count(a.Policy_No) as [No. of Policies] from Policy_Details a inner join Agent_Master b on b.Agent_No = a.Agent_No 
+inner join Scheme_Master c on c.Scheme_No = a.Scheme_No group by b.Agent_Name, c.Scheme_Name";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+            return View();
+        }
+
+
+        public ActionResult Report2()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"Select ROW_NUMBER() over (order by b.Agent_Name) as [Sr. No.], b.Agent_Name as [Agent Name], sum(a.Commission) as [Commission] from Policy_Details a inner join Agent_Master b on b.Agent_No = a.Agent_No group by b.Agent_Name";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+            return View();
+
+
+        }
+
+        public ActionResult Contact()
+        {
+            ViewBag.Message = "Your contact page.";
+
+            return View();
+        }
+    }
+}
+Report 1 View
+@{
+    var dt = ViewBag.ResultTable as System.Data.DataTable;
+}
+
+
+<table>
+
+    <tr>
+        <th>Agent Name</th>
+        <th>Scheme Name</th>
+        <th>No. of Policies</th>
+    </tr>
+
+    @if (dt != null)
+    {
+        foreach (System.Data.DataRow row in dt.Rows)
+
+        {
+            <tr>
+                <td>@row["Agent Name"]</td>
+                <td>@row["Scheme Name"]</td>
+                <td>@row["No. of Policies"]</td>
+            </tr>
+
+        }
+
+
+
+    }
+
+
+</table>
+
+Report 2 View
+@{ 
+    var dt = ViewBag.ResultTable as System.Data.DataTable;
+}
+
+<table>
+    <tr>
+        <th>Agent Name</th>
+        <th>Commission</th>
+      
+    </tr>
+
+    @if(dt!= null)
+    {
+        foreach (System.Data.DataRow row in dt.Rows)
+
+                {
+
+            <tr>
+                <td>@row["Agent name"]</td>
+                <td>@row["Commission"]</td>
+
+            </tr>
+                }
+
+
+
+    }
+
+
+</table>
+ 
+
+
+Layout File
+
+<li>@Html.ActionLink("Home", "Index", "Home", new { area = "" }, new { @class = "nav-link" })</li>
+<li>@Html.ActionLink("Report1", "Report1", "Home", new { area = "" }, new { @class = "nav-link" })</li>
+<li>@Html.ActionLink("Report2", "Report2", "Home", new { area = "" }, new { @class = "nav-link" })</li>
+
+
+
+Train ticket booking
+
+
+Controller
+
+
+ public class HomeController : Controller
+    {
+        int sno;
+        int sno2;
+        public ActionResult Index()
+        {
+            var train = gettrain();
+            var category = getcategory();
+            ViewBag.CategoryCode = new SelectList(category.AsDataView(), "CategoryCode", "CategoryName");
+            ViewBag.TrainCode = new SelectList(train.AsDataView(), "TrainCode", "TrainName");
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Index(TrainModel obj)
+
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            sno = obj.TrainCode;
+            sno2 = obj.CategoryCode;
+
+            decimal Fare = getbasefare();
+            decimal FareMultiplier = getfaremultiplier();
+
+            decimal BaseFare = Fare * FareMultiplier;
+
+            int NoOfTickets = obj.NoOfTickets;
+            decimal TotalAmount = BaseFare * NoOfTickets;
+
+            decimal Discount;
+            char iss = obj.IsSeniorCitizen;
+
+            DateTime BookinigDate = obj.BookingDate;
+            DateTime JourneyDate = obj.JourneyDate;
+
+            if (JourneyDate >= BookinigDate.AddDays(90))
+            {
+                ViewBag.bookingerror = "Date of Booking must not exceed more than 90 days";
+
+            }
+
+            else
+            {
+
+
+                
+                
+                
+                if (iss == 'Y')
+                {
+                    Discount = TotalAmount * 0.50m;
+                }
+
+                else
+                {
+                    Discount = 0;
+                }
+
+                decimal NetAmount;
+
+                NetAmount = TotalAmount - Discount;
+
+                DateTime currentdate = DateTime.Now;
+                DateTime dob = obj.DateOfBirth;
+
+                int ticketno = obj.NoOfTickets;
+                if (ticketno <= 5)
+                {
+
+
+                    if (dob >= currentdate.AddYears(-18))
+                    {
+                        ViewBag.ErrorMessage = "Age must be above 18";
+
+                    }
+
+                    else
+                    {
+                        string query = "insert Ticket_Booking values (@BookingDate, @JourneyDate, @PassengerName, @DateOfBirth, @TrainCode, @CategoryCode, @IsSeniorCitizen, @NoOfTickets, @TotalAmount, @Discount, @NetAmount)";
+                        SqlCommand cmd = new SqlCommand(query, con);
+                        con.Open();
+                        cmd.Parameters.Add("@BookingDate", SqlDbType.DateTime).Value = obj.BookingDate;
+                        cmd.Parameters.Add("@JourneyDate", SqlDbType.DateTime).Value = obj.JourneyDate;
+                        cmd.Parameters.Add("@PassengerName", SqlDbType.VarChar).Value = obj.PassengerName;
+                        cmd.Parameters.Add("@DateOfBirth", SqlDbType.DateTime).Value = obj.DateOfBirth;
+                        cmd.Parameters.Add("@TrainCode", SqlDbType.Int).Value = obj.TrainCode;
+                        cmd.Parameters.Add("@CategoryCode", SqlDbType.Int).Value = obj.CategoryCode;
+                        cmd.Parameters.Add("@IsSeniorCitizen", SqlDbType.Char).Value = obj.IsSeniorCitizen;
+                        cmd.Parameters.Add("@NoOfTickets", SqlDbType.Int).Value = obj.NoOfTickets;
+                        cmd.Parameters.Add("@TotalAmount", SqlDbType.Decimal).Value = TotalAmount;
+                        cmd.Parameters.Add("@Discount", SqlDbType.Decimal).Value = Discount;
+                        cmd.Parameters.Add("@NetAmount", SqlDbType.Decimal).Value = NetAmount;
+                        cmd.ExecuteNonQuery();
+                        con.Close();
+                        ViewBag.Message = "Record Saved";
+                        ViewBag.totalamount = TotalAmount;
+                        ViewBag.discount = Discount;
+                        ViewBag.netamount = NetAmount;
+
+
+                    }
+                }
+
+                else
+                {
+                    ViewBag.ticketerror = "You cannot select more than 5 tickets";
+                }
+            }
+                var train = gettrain();
+            var category = getcategory();
+            ViewBag.CategoryCode = new SelectList(category.AsDataView(), "CategoryCode", "CategoryName");
+            ViewBag.TrainCode = new SelectList(train.AsDataView(), "TrainCode", "TrainName");
+            return View();
+
+        }
+
+        public DataTable gettrain()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            SqlDataAdapter adb = new SqlDataAdapter("Select * from Train_Master", con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+        }
+
+
+        public DataTable getcategory()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            SqlDataAdapter adb = new SqlDataAdapter("Select * from Category_Master", con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+        }
+
+        public decimal getbasefare()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "select BaseFare from Train_Master where TrainCode = '" + sno + "' ";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            decimal bfare = Convert.ToDecimal(cmd.ExecuteScalar());
+            return bfare;
+
+        }
+
+        public decimal getfaremultiplier()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "select FareMultiplier from Category_Master where CategoryCode = '" + sno2 + "' ";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            decimal fmult = Convert.ToDecimal(cmd.ExecuteScalar());
+            return fmult;
+
+        }
+
+        public ActionResult Report1()
+        {
+            
+
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Report1(Report1 obj)
+        {
+            DateTime Date1 = obj.Date1;
+            DateTime Date2 = obj.Date2;
+
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select  row_number() over (order by a.PassengerName) as [Sr. No.], a.PassengerName as [Passenger Name], b.TrainName as [Train Name], c.CategoryName as [Category], count(a.BookingID) as [No. of  Tickets], sum(a.TotalAmount) as [Total Amount], a.Discount, a.NetAmount [Net Amount]	 from Ticket_Booking a inner join Train_Master b on b.TrainCode = a.TrainCode inner join Category_Master c on c.CategoryCode = a.CategoryCode where a.BookingDate between @Date1 and @Date2 group by a.PassengerName, b.TrainName, c.CategoryName, a.Discount, a.NetAmount	";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            DataTable dt = new DataTable();
+            
+            adb.SelectCommand.Parameters.Add("@Date1", SqlDbType.DateTime).Value = Date1;
+            adb.SelectCommand.Parameters.Add("@Date2", SqlDbType.DateTime).Value = Date2;
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+
+            return View();
+        }
+
+        public ActionResult Report2()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select ROW_NUMBER() over (order by a.PassengerName) as [Sr. No.], a.PassengerName as [Passenger Name], b.TrainName as [Train Name], a.JourneyDate as [Journey Date], a.Discount as [Discount] from Ticket_Booking a inner join Train_Master b on b.TrainCode = a.TrainCode";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+
+
+            return View();
+        }
+
+        public ActionResult About()
+        {
+            ViewBag.Message = "Your application description page.";
+
+            return View();
+        }
+
+        public ActionResult Contact()
+        {
+            ViewBag.Message = "Your contact page.";
+
+            return View();
+        }
+    }
+}
+
+
+Report 1 View
+@model Train.Models.Report1
+
+
+@using (Html.BeginForm()) 
+{
+    @Html.AntiForgeryToken()
+    
+    <div class="form-horizontal">
+        <h4>Report1</h4>
+        <hr />
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        <div class="form-group">
+            @Html.LabelFor(model => model.Date1, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.EditorFor(model => model.Date1, new { htmlAttributes = new { @class = "form-control", type="date" } })
+                @Html.ValidationMessageFor(model => model.Date1, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            @Html.LabelFor(model => model.Date2, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.EditorFor(model => model.Date2, new { htmlAttributes = new { @class = "form-control", type = "date" } })
+                @Html.ValidationMessageFor(model => model.Date2, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            <div class="col-md-offset-2 col-md-10">
+                <input type="submit" value="Generate Report" class="btn btn-success" />
+            </div>
+        </div>
+    </div>
+}
+
+@{
+var dt = ViewBag.ResultTable as System.Data.DataTable;
+}
+
+<table class="table table-bordered table-striped table-hover text-center">
+    <tr>
+        <th>Sr. No.</th>
+        <th>Passenger Name</th>
+        <th>Train Name</th>
+        <th>Category</th>
+        <th>No. of Tickets</th>
+        <th>Total Amount</th>
+        <th>Discount</th>
+        <th>Net Amount</th>
+
+    </tr>
+
+   @if (dt != null)
+   {
+       foreach (System.Data.DataRow row in dt.Rows)
+                {
+
+           <tr>
+               <td>@row["Sr. No."]</td>
+               <td>@row["Passenger Name"]</td>
+               <td>@row["Train Name"]</td>
+               <td>@row["Category"]</td>
+               <td>@row["No. of  Tickets"]</td>
+               <td>@row["Total Amount"]</td>
+               <td>@row["Discount"]</td>
+               <td>@row["Net Amount"]</td>
+               
+           </tr>
+
+
+
+                }
+
+
+   }
+
+</table>
+
+<div>
+    @Html.ActionLink("Back to List", "Index")
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}
+
+
+Report 2 View
+@{
+    var dt = ViewBag.ResultTable as System.Data.DataTable;
+
+}
+
+<table class="table table-bordered table-striped table-hover text-center" >
+    <tr>
+        <th>Sr. No.</th>
+        <th>Passenger Name</th>
+        <th>Train Name</th>
+        <th>Journey Date</th>
+        <th>Discount</th>
+    </tr>
+
+    @{
+        if (dt != null)
+        {
+
+            foreach (System.Data.DataRow row in dt.Rows)
+
+            {
+        <tr>
+            <td>@row["Sr. No."]</td>
+            <td>@row["Passenger Name"]</td>
+            <td>@row["Train Name"]</td>
+            <td>@row["Journey Date"]</td>
+            <td>@row["Discount"]</td>
+
+        </tr>
+
+
+                }
+            }
+
+
+        }
+
+
+    </table>
+
+
+
+Loan amount
+
+Home Controller:
+using Management.Models;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Web;
+using System.Web.Mvc;
+
+namespace Management.Controllers
+{
+    public class HomeController : Controller
+    {
+        int sno;
+        public ActionResult Index()
+        {
+            var scheme = getscheme();
+            var officer = getofficer();
+            ViewBag.Officer_No = new SelectList(officer.AsDataView(), "Officer_No", "Officer_Name");
+            ViewBag.Scheme_No = new SelectList(scheme.AsDataView(), "Scheme_No", "Scheme_Name");
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Index(Loan obj)
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            sno = obj.Scheme_No;
+
+            decimal InterestRate = getrate();
+            decimal LoanAmount = obj.LoanAmount;
+            decimal InterestAmount = obj.InterestAmount;
+            InterestAmount =  LoanAmount * InterestRate / 100;
+            decimal ProcessingFee;
+
+            if (LoanAmount >= 500000)
+            {
+                ProcessingFee = LoanAmount * 1 / 100;
+            }
+            else
+            {
+                ProcessingFee = LoanAmount * 0.5m / 100;
+            }
+
+            decimal NetPayble = obj.NetPayble;
+
+            NetPayble = LoanAmount + InterestAmount + ProcessingFee;
+
+
+
+
+
+            string query = "Insert into Loan_Details Values(@Loan_Date, @Scheme_No, @Officer_No, @Customer_Name, @LoanAmount, @InterestAmount, @NetPayble)";
+            SqlCommand cmd = new SqlCommand(query, con);
+            cmd.Parameters.Add("@Loan_Date", SqlDbType.DateTime).Value = obj.Loan_Date;
+            cmd.Parameters.Add("@Scheme_No", SqlDbType.Int).Value = obj.Scheme_No;
+            cmd.Parameters.Add("@Officer_No", SqlDbType.Int).Value = obj.Officer_No;
+            cmd.Parameters.Add("@Customer_Name", SqlDbType.VarChar).Value = obj.Customer_Name;
+            cmd.Parameters.Add("@LoanAmount", SqlDbType.Decimal).Value = obj.LoanAmount;
+            cmd.Parameters.Add("@InterestAmount", SqlDbType.Decimal).Value = InterestAmount;
+            cmd.Parameters.Add("@NetPayble", SqlDbType.Decimal).Value = NetPayble;
+            con.Open();
+            cmd.ExecuteNonQuery();
+            con.Close();
+
+            ViewBag.Message = "Record Saved";
+
+            var scheme = getscheme();
+            var officer = getofficer();
+            ViewBag.Officer_No = new SelectList(officer.AsDataView(), "Officer_No", "Officer_Name");
+            ViewBag.Scheme_No = new SelectList(scheme.AsDataView(), "Scheme_No", "Scheme_Name");
+
+
+            return View();
+        }
+
+        public DataTable getscheme()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select * from LoanScheme";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+        }
+
+
+        public DataTable getofficer()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select * from Officer_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            return dt;
+
+        }
+
+        public decimal getrate()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "select Interest_Rate from LoanScheme where Scheme_No = '" + sno + "'";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            decimal rate = Convert.ToDecimal(cmd.ExecuteScalar());
+            return rate;
+
+        }
+
+        public ActionResult Report1()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select officer.Officer_Name as [Officer Name], scheme.Scheme_Name as[Scheme Name],count(details.Loan_No) as [No. Of Loans] from Loan_Details as details inner join LoanScheme as scheme on scheme.Scheme_No = details.Scheme_No inner join Officer_Master as officer on officer.Officer_No = details.Officer_No group by officer.Officer_Name,scheme.Scheme_Name ;";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+            return View();
+
+        }
+
+        public ActionResult Report2()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+            return View();
+        }
+        public ActionResult Contact()
+        {
+            ViewBag.Message = "Your contact page.";
+
+            return View();
+        }
+    }
+}
+
+Model :
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Web;
+
+namespace Management.Models
+{
+    public class Loan
+    {
+        public DateTime Loan_Date {  get; set; }
+        [Display(Name ="Scheme Name")]
+        public int Scheme_No {  get; set; }
+        [Display(Name ="Officer Name")]
+        public int Officer_No { get; set; }
+        [Display(Name ="Customer Name")]
+        public string Customer_Name {  get; set; }
+        [Display(Name ="Loan Amount")]
+        public decimal LoanAmount {  get; set; }
+        [Display(Name ="Interest Amount")]
+        public decimal InterestAmount {  get; set; }
+        [Display(Name ="Tax Payble")]
+        public decimal NetPayble {  get; set; }
+
+    }
+}
+
+
+
+Report1
+@{ 
+    var dt = ViewBag.ResultTable as System.Data.DataTable;
+}
+
+<table>
+    <tr>
+        <th>Officer Name</th>
+        <th>Scheme Name</th>
+        <th>No. Of Loans</th>
+    </tr>
+@if (dt != null)
+            {
+                foreach(System.Data.DataRow row in dt.Rows)
+                {
+                    <tr>
+                        <td>@row["Officer Name"]</td>
+                        <td>@row["Scheme Name"]</td>
+                        <td>@row["No. Of Loans"]</td>
+                    </tr>
+                }
+            }
+</table>
+
+
+
+Liberary 
+
+using Library.Models;
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Web;
+using System.Web.Mvc;
+using System.Data;
+using System.Runtime.CompilerServices;
+
+namespace Library.Controllers
+{
+    public class HomeController : Controller
+    {
+        int sno;
+        public ActionResult Index()
+        {
+            var book = bindbook();
+            var library = bindlibrarian();
+            ViewBag.Book_No = new SelectList(book.AsDataView(), "Book_No", "Book_Title");
+            ViewBag.Librarian_No = new SelectList(library.AsDataView(), "Librarian_No", "Librarian_Name");
+
+            return View();
+        }
+
+
+        [HttpPost]
+        public ActionResult Index(LibraryModel obj)
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            sno = obj.Book_No;
+            DateTime Issue_Date = obj.Issue_Date;
+            DateTime Return_Date = obj.Return_Date;
+          
+
+            Decimal Price = getprice();
+            string Category = getcategory();
+            int TotalDays = (Return_Date - Issue_Date).Days;
+            int DueDays = 14;
+            Decimal Amount = Price * 14;
+            int fineperday;
+            decimal Fine_Amount;
+
+            if(Category == "Fiction")
+            {
+                fineperday = 5;
+            }
+
+            else if (Category == "Non-Fiction")
+            {
+                fineperday = 7;
+            }
+            else
+            {
+                fineperday = 10;
+            }
+
+
+            if (TotalDays > DueDays)
+            {
+                Fine_Amount = (TotalDays - DueDays) * fineperday;
+            }
+            else
+            {
+                Fine_Amount = 0;
+            }
+
+            Decimal Total_Payable = Fine_Amount +  Amount;
+
+                string query = "Insert into Issue_Details values (@Issue_Date, @Return_Date, @Book_No, @Librarian_No, @Member_Name, @Fine_Amount, @Total_Payable)";
+            SqlCommand cmd = new SqlCommand(query, con);
+            cmd.Parameters.Add("@Issue_Date", SqlDbType.DateTime).Value = obj.Issue_Date;
+            cmd.Parameters.Add("@Return_Date", SqlDbType.DateTime).Value = obj.Return_Date;
+            cmd.Parameters.Add("@Book_No", SqlDbType.Int).Value = obj.Book_No;
+            cmd.Parameters.Add("@Librarian_No", SqlDbType.Int).Value = obj.Librarian_No;
+            cmd.Parameters.Add("@Member_Name", SqlDbType.VarChar).Value = obj.Member_Name;
+            cmd.Parameters.Add("@Fine_Amount", SqlDbType.Decimal).Value = Fine_Amount;
+            cmd.Parameters.Add("@Total_Payable", SqlDbType.Decimal).Value = Total_Payable;
+            con.Open();
+            cmd.ExecuteNonQuery();
+            con.Close();
+            ViewBag.Message = "Record Saved";
+            ViewBag.FineAmount = Fine_Amount;
+            ViewBag.TotalPayable = Total_Payable;
+
+
+            var book = bindbook();
+            var library = bindlibrarian();
+            ViewBag.Book_No = new SelectList(book.AsDataView(), "Book_No", "Book_Title");
+            ViewBag.Librarian_No = new SelectList(library.AsDataView(), "Librarian_No", "Librarian_Name");
+
+
+            return View();
+        }
+
+        public DataTable bindbook()
+        {
+
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select * from Book_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+                       return dt;
+
+        }
+
+
+        public DataTable bindlibrarian()
+        {
+
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select * from Librarian_Master";
+            SqlDataAdapter adb = new SqlDataAdapter(query, con);
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+          
+            return dt;
+
+        }
+
+        public decimal getprice()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select Price from Book_Master where Book_No = '"+sno+"' ";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            decimal pric = Convert.ToDecimal( cmd.ExecuteScalar());
+            return pric;
+
+
+        }
+
+        public string getcategory()
+        {
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            SqlConnection con = new SqlConnection(cnn);
+            string query = "Select Category from Book_Master where Book_No = '" + sno + "' ";
+            SqlCommand cmd = new SqlCommand(query, con);
+            con.Open();
+            string cate = Convert.ToString( cmd.ExecuteScalar());
+            return cate;
+
+
+        }
+
+        public ActionResult Report1()
+        {
+            
+
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Report1(Report1Model obj)
+            
+        {
+            DateTime Date1 = obj.Date1;
+            DateTime Date2 = obj.Date2;
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select row_number() over (order by b.Librarian_Name) as [Sr. No.], b.Librarian_Name as [Librarian Name], c.Category, count(a.Book_No) as [No. of Books Issued] from Issue_Details a inner join Librarian_Master b on b.Librarian_No = a.Librarian_No inner join Book_Master c on c.Book_No = a.Book_No where a.Issue_Date between @Date1 and @Date2 group by b.Librarian_Name, c.Category";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            adb.SelectCommand.Parameters.Add("@Date1", SqlDbType.DateTime).Value = Date1;
+            adb.SelectCommand.Parameters.Add("@Date2", SqlDbType.DateTime).Value =Date2;
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+
+            return View();
+        }
+
+        public ActionResult Report2()
+        {
+
+
+            return View();
+        }
+
+        [HttpPost]
+        public ActionResult Report2(Report1Model obj)
+        {
+            DateTime Date1 = obj.Date1;
+            DateTime Date2 = obj.Date2;
+            string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+            string query = @"select row_number() over (order by c.Librarian_Name) as [Sr. No.], c.Librarian_Name as [Librarian Name], sum(a.Fine_Amount) as [Total Fine Collected], sum(a.Total_Payable) as [Total Payable Amount] from Issue_Details a inner join Book_Master b on b.Book_No = a.Book_No inner join Librarian_Master c on c.Librarian_No = a.Librarian_No where a.Issue_Date between @Date1 and @Date2 group by c.Librarian_Name";
+            SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+            adb.SelectCommand.Parameters.Add("@Date1", SqlDbType.DateTime).Value = Date1;
+            adb.SelectCommand.Parameters.Add("@Date2", SqlDbType.DateTime).Value = Date2;
+            DataTable dt = new DataTable();
+            adb.Fill(dt);
+            ViewBag.ResultTable = dt;
+
+            return View();
+        }
+        public ActionResult About()
+        {
+            ViewBag.Message = "Your application description page.";
+
+            return View();
+        }
+
+        public ActionResult Contact()
+        {
+            ViewBag.Message = "Your contact page.";
+
+            return View();
+        }
+    }
+}-
+=====================================
+
+Tariff
+
+Controller
+
+public class HomeController : Controller
+ {
+     int amt;
+     int std;
+     int month;
+     public ActionResult Index()
+     {
+         var Tariff = fetchtariff();
+         var Customer = fetchcustomer();
+         ViewBag.Tariff_Id = new SelectList(Tariff.AsDataView(), "Tariff_Id", "Tariff_Plan");
+         ViewBag.Customer_Id = new SelectList(Customer.AsDataView(), "Customer_Id", "CustomerName");
+         return View();
+     }
+
+     [HttpPost]
+     public ActionResult Index(TarrifMode obj)
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         amt = obj.Tarrif_Id;
+         std = obj.Customer_Id;
+         month = obj.Month;
+         int duplicate = getduplicate();
+
+         int Rent = fetchamount();
+
+         int IsStudent = fetchistd();
+         decimal CallRate = fetchcallrate();
+         int No_Of_Calls = obj.No_Of_Calls;
+         decimal Amount = Rent + (CallRate * No_Of_Calls);
+         decimal Discount;
+
+         if (duplicate <= 0)
+         {
+
+             if (IsStudent == 1)
+
+             {
+                 Discount = Amount * 0.20m;
+             }
+
+
+             else
+             {
+                 Discount = 0;
+             }
+         ;
+
+             decimal Bill_Amount;
+             Bill_Amount = Amount - Discount;
+
+
+
+             string query = "insert into TblBillDetails values (@Tariff_Id, @Customer_Id, @Month, @No_Of_Calls, @Amount, @Discount, @Bill_Amount)";
+             SqlCommand cmd = new SqlCommand(query, con);
+             cmd.Parameters.Add("@Tariff_Id", SqlDbType.Int).Value = obj.Tarrif_Id;
+             cmd.Parameters.Add("@Customer_Id", SqlDbType.Int).Value = obj.Customer_Id;
+             cmd.Parameters.Add("@Month", SqlDbType.Int).Value = obj.Month;
+             cmd.Parameters.Add("@No_Of_Calls", SqlDbType.Int).Value = obj.No_Of_Calls;
+             cmd.Parameters.Add("@Amount", SqlDbType.Decimal).Value = Amount;
+             cmd.Parameters.Add("@Discount", SqlDbType.Decimal).Value = Discount;
+             cmd.Parameters.Add("@Bill_Amount", SqlDbType.Decimal).Value = Bill_Amount;
+             con.Open();
+             cmd.ExecuteNonQuery();
+             con.Close();
+             ViewBag.Message = "Record Saved Successfully";
+             ViewBag.Amount = Amount;
+             ViewBag.Discount = Discount;
+             ViewBag.Bill_Amount = Bill_Amount;
+
+
+         }
+
+         else
+         {
+             ViewBag.Errormsg = "Multiple billing in Same month is not allowed";
+         }
+         var Tariff = fetchtariff();
+         var Customer = fetchcustomer();
+         ViewBag.Tariff_Id = new SelectList(Tariff.AsDataView(), "Tariff_Id", "Tariff_Plan");
+         ViewBag.Customer_Id = new SelectList(Customer.AsDataView(), "Customer_Id", "CustomerName");
+
+         return View();
+     }
+
+
+     public DataTable fetchtariff()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         SqlDataAdapter adb = new SqlDataAdapter("Select * from MstTariff", con);
+         DataTable dt = new DataTable();
+         adb.Fill(dt);
+         return dt;
+
+     }
+
+
+     public DataTable fetchcustomer()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         SqlDataAdapter adb = new SqlDataAdapter("Select * from MstCustomer", con);
+         DataTable dt = new DataTable();
+         adb.Fill(dt);
+         return dt;
+
+     }
+     public int fetchamount()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         using (SqlConnection con = new SqlConnection(cnn))
+         {
+             string query = "SELECT Rent FROM MstTariff WHERE Tariff_Id = '" + amt + "'";
+             SqlCommand cmd = new SqlCommand(query, con);
+             con.Open();
+             object result = cmd.ExecuteScalar();
+             return result != null ? Convert.ToInt32(result) : 0;
+         }
+     }
+     public int fetchistd()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         using (SqlConnection con = new SqlConnection(cnn))
+         {
+             string query = "SELECT IsStudent FROM MstCustomer WHERE Customer_Id = '" + std + "'";
+             SqlCommand cmd = new SqlCommand(query, con);
+             con.Open();
+             object result = cmd.ExecuteScalar();
+             return result != null ? Convert.ToInt32(result) : 0;
+         }
+     }
+     public decimal fetchcallrate()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         string query = ("Select CallRate from MstTariff where Tariff_Id = '" + amt + "'");
+         SqlCommand cmd = new SqlCommand(query, con);
+         con.Open();
+         decimal clt = Convert.ToDecimal(cmd.ExecuteScalar());
+         return clt;
+
+
+     }
+
+     public int getduplicate()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         string query = ("Select count(Customer_Id) from TblBillDetails where Customer_Id = '" + std + "' and Month= '" + month + "'  ");
+         SqlCommand cmd = new SqlCommand(query, con);
+         con.Open();
+         int mon = Convert.ToInt32(cmd.ExecuteScalar());
+         return mon;
+     }
+     public ActionResult Report1()
+     {
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         string query = @"select row_number() over (order by c.CustomerName) as [Sr. No.], c.CustomerName as [Customer Name], b.Tariff_Plan as [Tariff Plan], sum(a.Amount) as [Amount], sum(a.Discount) as [Discount], sum(a.Bill_Amount) as [Bill Amount] from TblBillDetails a inner join MstTariff b on b.Tariff_Id=a.Tariff_Id inner join MstCustomer c on c.Customer_Id=a.Customer_Id group by c.CustomerName, b.Tariff_Plan";
+         SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+         DataTable dt = new DataTable();
+         adb.Fill(dt);
+         ViewBag.ResultTable = dt;
+
+         return View();
+     }
+
+
+     public ActionResult Report2()
+     {
+
+
+         return View();
+     }
+
+     [HttpPost]
+     public ActionResult Report2(Report2Model obj)
+     {
+         int Month = obj.Month;
+         string cnn = ConfigurationManager.ConnectionStrings["cn"].ConnectionString;
+         SqlConnection con = new SqlConnection(cnn);
+         string query = @"select Month, sum(Bill_Amount) as [Bill Amount] from TblBillDetails where Month = @Month group by Month";
+         SqlDataAdapter adb = new SqlDataAdapter(query, cnn);
+         DataTable dt = new DataTable();
+         adb.SelectCommand.Parameters.Add("@Month", SqlDbType.Int).Value = obj.Month;
+         adb.Fill(dt);
+         ViewBag.ResultTable = dt;
+
+         return View();
+     }
+
+
+Index View
+@model Tarrif.Models.TarrifMode
+
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+
+    @ViewBag.Message
+    @ViewBag.Errormsg
+
+    <div class="form-horizontal">
+        <h4>TarrifMode</h4>
+        <hr />
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        <div class="form-group">
+            @Html.LabelFor(model => model.Tarrif_Id, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.DropDownListFor(model => model.Tarrif_Id, (SelectList)ViewBag.Tariff_Id, "---Select Tariff Plan ---", new { @class = "form-control" })
+                @Html.ValidationMessageFor(model => model.Tarrif_Id, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            @Html.LabelFor(model => model.Customer_Id, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.DropDownListFor(model => model.Customer_Id, (SelectList)ViewBag.Customer_Id, "---Select Customer Name---", new { @class = "form-control" })
+                @Html.ValidationMessageFor(model => model.Customer_Id, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            @Html.LabelFor(model => model.Month, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+
+                @Html.DropDownListFor(
+    model => model.Month,
+    new SelectList(new[]
+    {
+        new { Id = 1, Name = "January" },
+        new { Id = 2, Name = "February" },
+        new { Id = 3, Name = "March" },
+        new { Id = 4, Name = "April" },
+        new { Id = 5, Name = "May" },
+        new { Id = 6, Name = "June" },
+        new { Id = 7, Name = "July" },
+        new { Id = 8, Name = "August" },
+        new { Id = 9, Name = "September" },
+        new { Id = 10, Name = "October" },
+        new { Id = 11, Name = "November" },
+        new { Id = 12, Name = "December" }
+    }, "Id", "Name"),
+    "-- Select Month --",
+    new { @class = "form-control" }
+)
+
+                @Html.ValidationMessageFor(model => model.Month, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <div class="form-group">
+            @Html.LabelFor(model => model.No_Of_Calls, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.EditorFor(model => model.No_Of_Calls, new { htmlAttributes = new { @class = "form-control" } })
+                @Html.ValidationMessageFor(model => model.No_Of_Calls, "", new { @class = "text-danger" })
+            </div>
+        </div>
+
+        <br />
+
+        <div class="form-group">
+            <div class="col-md-offset-2 col-md-10">
+                <input type="submit" value="Save" class="btn btn-success" />
+            </div>
+        </div>
+    </div>
+}
+<p>The Amount is Rs.: @ViewBag.Amount </p>
+<p>The Discount is Rs.: @ViewBag.Discount </p>
+<p>The Bill Amount is Rs.: @ViewBag.Bill_Amount </p>
+
+
+
+
+
+
+
+<div>
+    @Html.ActionLink("Back to List", "Index")
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}
+
+Report 1 View
+@{ 
+    var dt = ViewBag.ResultTable as System.Data.DataTable;
+}
+
+<table class="table table-bordered table-striped table-hover text-center">
+    <tr>
+        <th>Sr. No.</th>
+        <th>Customer Name</th>
+        <th>Tariff Plan</th>
+        <th>Amount</th>
+        <th>Discount</th>
+        <th>Bill Amount</th>
+
+    </tr>
+
+    @if (dt != null)
+    {
+        foreach (System.Data.DataRow row in dt.Rows)
+        {
+
+            <tr>
+                <td>@row["Sr. No."]</td>
+                <td>@row["Customer Name"]</td>
+                <td>@row["Tariff Plan"]</td>
+                <td>@row["Amount"]</td>
+                <td>@row["Discount"]</td>
+                <td>@row["Bill Amount"]</td>
+
+            </tr>
+        }
+
+    }
+
+
+
+
+</table>
+
+
+
+
+Report 2 View
+@model Tarrif.Models.Report2Model
+
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+
+    <div class="form-horizontal">
+        <h4>Report2Model</h4>
+        <hr />
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        <div class="form-group">
+            @Html.LabelFor(model => model.Month, htmlAttributes: new { @class = "control-label col-md-2" })
+            <div class="col-md-10">
+                @Html.DropDownListFor(model => model.Month, new SelectList(new[]
+    {
+    new { Id = 1, Name = "January" },
+    new { Id = 2, Name = "February" },
+    new { Id = 3, Name = "March" },
+    new { Id = 4, Name = "April" },
+    new { Id = 5, Name = "May" },
+    new { Id = 6, Name = "June" },
+    new { Id = 7, Name = "July" },
+    new { Id = 8, Name = "August" },
+    new { Id = 9, Name = "September" },
+    new { Id = 10, Name = "October" },
+    new { Id = 11, Name = "November" },
+    new { Id = 12, Name = "December" }
+    }, "Id", "Name"),
+    "-- Select Month --", new { @class = "form-control" })
+                @Html.ValidationMessageFor(model => model.Month, "", new { @class = "text-danger" })
+            </div>
+        </div>
+        <br />
+
+        @{
+            var dt = ViewBag.ResultTable as System.Data.DataTable;
+        }
+
+        <table class="table table-bordered table-striped table-hover text-center">
+            <tr>
+
+                <th>Month</th>
+                <th>Totall Amount</th>
+
+            </tr>
+
+            @if (dt != null)
+            {
+                foreach (System.Data.DataRow row in dt.Rows)
+                {
+
+                    <tr>
+                        <td>@row["Month"]</td>
+                        <td>@row["Bill Amount"]</td>
+
+
+                    </tr>
+                }
+
+            }
+
+
+
+
+
+
+        </table>
+
+
+
+
+        <div class="form-group">
+            <div class="col-md-offset-2 col-md-10">
+                <input type="submit" value="Generate Report" class="btn btn-success" />
+            </div>
+        </div>
+    </div>
+}
+
+<div>
+    @Html.ActionLink("Back to List", "Index")
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}
+
+
+ </appSettings>
+  <connectionStrings>
+    <add name="cn" connectionString="server=WINDOWS-2MGRF9D\SQLEXPRESS; database=Salesman19jan; integrated security=true" providerName="System.Data.Sqlclient"/>
+    </connectionStrings>
+  <system.web>
